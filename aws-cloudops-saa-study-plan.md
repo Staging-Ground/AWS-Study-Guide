@@ -1,8 +1,29 @@
-# AWS SAA-C03 + Cloud Practitioner — Study Plan Outlines
+# AWS CloudOps Engineer Associate (SOA-C03) + SAA-C03 — Study Plan
 
-**Target:** both exams in 3–4 weeks
+**Target:** AWS Certified CloudOps Engineer - Associate (SOA-C03) and AWS Certified Solutions Architect - Associate (SAA-C03)
+**Schedule:** both exams in 3–4 weeks
 **Format:** Markdown modules + Lucid diagrams
-**Legend:** `[CCP]` = Cloud Practitioner relevant · `[SAA]` = Solutions Architect Associate · `[BOTH]`
+**Legend:** `[CloudOps]` = CloudOps Engineer Associate relevant · `[SAA]` = Solutions Architect Associate · `[BOTH]`
+
+> **Exam alignment:** The Cloud Deployment and Operations course's "AWS SysOps" target maps to the current **AWS Certified CloudOps Engineer - Associate (SOA-C03)** exam. AWS renamed the certification from SysOps Administrator Associate; SOA-C03 is its current exam version. The AWS Cloud Architecture course's certification target is **AWS Certified Solutions Architect - Associate (SAA-C03)**. Cloud Practitioner (CCP) is a separate foundational certification and is not one of these two targets.
+
+### Official blueprint crosswalk
+
+The existing modules share foundational services, but the two exams test them from different angles: SAA emphasizes architecture selection; CloudOps emphasizes configuration, operations, monitoring, and troubleshooting.
+
+| Exam and domain | Weight | Primary modules |
+|---|---:|---|
+| SOA-C03 — Monitoring, Logging, Analysis, Remediation, Performance Optimization | 22% | 3, 4, 5, 6, 9, 11, 12 |
+| SOA-C03 — Reliability and Business Continuity | 22% | 3, 4, 5, 7, 12 |
+| SOA-C03 — Deployment, Provisioning, Automation | 22% | 2, 3, 9, 12 |
+| SOA-C03 — Security and Compliance | 16% | 1, 8, 9, 10, 12 |
+| SOA-C03 — Networking and Content Delivery | 18% | 2, 9, 12 |
+| SAA-C03 — Design Secure Architectures | 30% | 1, 2, 8, 12 |
+| SAA-C03 — Design Resilient Architectures | 26% | 3, 5, 6, 7, 12 |
+| SAA-C03 — Design High-Performing Architectures | 24% | 2, 3, 4, 5, 6, 11, 12 |
+| SAA-C03 — Design Cost-Optimized Architectures | 20% | 2, 3, 4, 5, 10, 11, 12 |
+
+Use the official [SOA-C03 exam guide](https://docs.aws.amazon.com/aws-certification/latest/sysops-administrator-associate-03/sysops-administrator-associate-03.html) and [SAA-C03 exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html) as the final scope authority. The CloudOps exam tests operational troubleshooting beyond architecture choice, so practice identifying symptoms, using logs/metrics, making a change, and verifying recovery.
 
 ---
 
@@ -14,7 +35,7 @@ Every module follows the same shape:
 2. **Options table** — side-by-side comparison of the services that compete for this job
 3. **Discriminators** — the trigger phrases in exam wording that select one option over the others
 4. **Diagram** — Lucid architecture diagram and/or decision-tree mind map
-5. **Scenario drills** — 6–8 questions in your practice-quiz format, each with why-each-distractor-fails reasoning
+5. **Scenario drills** — question-and-answer scenarios with why-each-distractor-fails reasoning; the count varies by module, with larger dedicated practice sets in Modules 11 and 12
 
 **Recurring theme flagged throughout:** *pillar collision*. Most SAA questions put two Well-Architected pillars in tension (cost vs. resilience, performance vs. operational burden) and the right answer is the one that satisfies the constraint the scenario actually states. Your NAT gateway question is exactly this. I'll tag these `⚔️` wherever they appear.
 
@@ -47,20 +68,26 @@ Every module follows the same shape:
 
 ---
 
-## Module 2 — Networking `[SAA heavy, CCP light]`
+## Module 2 — Networking `[SAA heavy, CloudOps heavy]`
 
 **Scope**
 - VPC anatomy: CIDR, subnets, route tables, IGW, NAT gateway/instance, ENIs
 - Public vs. private subnet — the actual definition (route table, not a checkbox)
 - Security groups vs. NACLs: stateful vs. stateless, allow-only vs. allow+deny
 - NAT gateway placement, AZ affinity, cost model ⚔️
+- NAT gateway cost trade-offs: additional hourly charges vs. cross-AZ transfer charges; no layout is universally cheapest
 - VPC endpoints: gateway (S3, DynamoDB) vs. interface (PrivateLink)
 - VPC peering vs. Transit Gateway vs. PrivateLink — the three "connect things" answers
 - Hybrid: Site-to-Site VPN vs. Direct Connect vs. DX + VPN backup ⚔️
 - Route 53: hosted zones, record types, alias vs. CNAME, health checks
 - Route 53 routing policies: simple, weighted, latency, failover, geolocation, geoproximity, multivalue
+- Route 53 Resolver query logging and DNS Firewall
+- Egress-only internet gateways (IPv6), zonal vs. regional NAT gateways, VPC IPAM, secondary CIDRs
+- AWS RAM (VPC sharing, transit gateway sharing), transit gateway route tables and appliance mode, Client VPN
+- VPC Reachability Analyzer and Network Access Analyzer
 - CloudFront: origins, OAC, cache behaviors, signed URLs vs. signed cookies
 - Global Accelerator vs. CloudFront
+- Operational troubleshooting: VPC Flow Logs, route-table and security-group/NACL diagnosis, DNS resolution, hybrid connectivity, CloudWatch network monitoring, and CloudFront cache invalidation
 
 **Key discriminations**
 - Peering vs. TGW vs. PrivateLink (transitive routing is the tell)
@@ -79,13 +106,15 @@ Every module follows the same shape:
 
 ---
 
-## Module 3 — Compute `[BOTH]`
+## Module 3 — Compute `[BOTH; CloudOps heavy]`
 
 **Scope**
 - EC2 instance families (T/M/C/R/I/G/X) and what workload each signals
+- Compute performance tuning with CloudWatch metrics, resource tags, and Compute Optimizer recommendations
 - Purchase options: On-Demand, Reserved (Standard vs. Convertible), Savings Plans, Spot, Dedicated Host vs. Dedicated Instance ⚔️
 - Placement groups: cluster, spread, partition
 - AMIs, user data, instance metadata service (IMDSv2)
+- AMI creation and maintenance with EC2 Image Builder
 - Auto Scaling groups: launch templates, scaling policies (target tracking, step, scheduled, predictive), health checks, cooldowns, lifecycle hooks
 - Containers: ECS (EC2 vs. Fargate launch type), EKS, ECR, App Runner
 - Lambda: execution model, cold starts, concurrency (reserved vs. provisioned), limits, VPC-attached Lambda
@@ -108,7 +137,7 @@ Every module follows the same shape:
 
 ---
 
-## Module 4 — Storage `[BOTH]`
+## Module 4 — Storage `[BOTH; CloudOps moderate]`
 
 **Scope**
 - Instance store vs. EBS vs. EFS vs. FSx vs. S3 — the four-way fork
@@ -116,12 +145,16 @@ Every module follows the same shape:
 - EBS snapshots, fast snapshot restore, encryption, resizing
 - EFS: performance/throughput modes, lifecycle to IA, cross-AZ by default
 - FSx variants: Windows File Server, Lustre, NetApp ONTAP, OpenZFS
+- Amazon S3 Files: shared file-system access to S3 data; compare its characteristics with EFS and FSx
 - S3: buckets, keys, durability, consistency, versioning, MFA delete
 - S3 storage classes: Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier Instant/Flexible/Deep Archive ⚔️
 - Lifecycle policies, transition rules, minimum storage durations, retrieval fees
 - S3 security: bucket policies, ACLs, Block Public Access, presigned URLs
 - S3 features: Transfer Acceleration, Multipart Upload, Replication (CRR/SRR), Object Lock, Requester Pays
 - Storage Gateway: File, Volume (cached/stored), Tape
+- FSx backups and versioning: shadow copies, ONTAP/OpenZFS snapshots, AWS Backup
+- **Storage economics (§5):** the 128 KB minimum, archive per-object overhead, retrieval break-even points, silent costs (incomplete multipart uploads, noncurrent versions, delete markers), the Intelligent-Tiering monitoring fee, and the 2024 lifecycle default for small objects ⚔️
+- Operational performance checks: EBS metrics and volume tuning; S3 transfer and lifecycle optimization
 
 **Key discriminations**
 - EBS vs. EFS (single-attach block vs. shared POSIX file)
@@ -138,15 +171,16 @@ Every module follows the same shape:
 
 ---
 
-## Module 5 — Databases & Caching `[SAA heavy]`
+## Module 5 — Databases & Caching `[SAA heavy, CloudOps moderate]`
 
 **Scope**
 - RDS engines, Multi-AZ vs. read replicas (**different problems** — availability vs. scale) ⚔️
 - RDS Proxy, automated backups vs. snapshots, encryption, IAM auth
+- RDS monitoring and operational performance tuning, including CloudWatch metrics, Performance Insights/database insights, proactive recommendations, and RDS Proxy
 - Aurora: cluster architecture, storage layer, replicas, Global Database, Serverless v2, Aurora endpoints
 - DynamoDB: partition/sort keys, capacity modes (on-demand vs. provisioned + auto scaling), LSI vs. GSI, DAX, Streams, TTL, Global Tables
 - ElastiCache: Redis vs. Memcached, cluster mode, caching strategies (lazy loading, write-through)
-- Redshift, Athena, EMR, Glue — analytics vs. OLTP fork
+- Redshift, Athena, EMR, Glue, and AWS Quick/Quick Sight — analytics vs. OLTP fork and current service naming
 - Purpose-built: DocumentDB, Neptune, Timestream, Keyspaces, QLDB, MemoryDB
 
 **Key discriminations**
@@ -167,15 +201,16 @@ Every module follows the same shape:
 
 ---
 
-## Module 6 — Decoupling & Event-Driven `[SAA heavy]`
+## Module 6 — Decoupling & Event-Driven `[SAA heavy, CloudOps selected event automation]`
 
 **Scope**
 - Why decouple: the tight-coupling failure modes the exam describes
 - SQS: standard vs. FIFO, visibility timeout, long polling, DLQ, delay queues, message retention
 - SNS: topics, subscriptions, fanout, filter policies, FIFO topics
+- Amazon SES: application email, reputation metrics, sandbox, event destinations
 - SQS + SNS fanout pattern — a named pattern the exam expects you to recognize
 - EventBridge: event buses, rules, schemas, scheduled events, third-party sources
-- Kinesis: Data Streams (shards, retention) vs. Firehose vs. Data Analytics
+- Kinesis Data Streams (shards, retention) vs. Amazon Data Firehose (formerly Kinesis Data Firehose) vs. Managed Service for Apache Flink
 - Amazon MQ — the "existing JMS/AMQP app" tell
 - Step Functions: standard vs. express, orchestration vs. choreography
 - API Gateway: REST vs. HTTP vs. WebSocket, throttling, caching, authorizers
@@ -197,7 +232,7 @@ Every module follows the same shape:
 
 ---
 
-## Module 7 — Resilience, HA & Disaster Recovery `[SAA heavy, some CCP]`
+## Module 7 — Resilience, HA & Disaster Recovery `[BOTH; CloudOps heavy]`
 
 **Scope**
 - Load balancers: ALB vs. NLB vs. GWLB vs. CLB — layer, protocol, target types
@@ -208,7 +243,9 @@ Every module follows the same shape:
 - Multi-Region patterns: Route 53 failover, Aurora Global, DynamoDB Global Tables, S3 CRR
 - **RTO and RPO** — definitions and how scenarios encode them
 - The four DR strategies: Backup & Restore, Pilot Light, Warm Standby, Multi-Site Active/Active — cost vs. RTO curve ⚔️
-- AWS Backup, fault isolation boundaries, static stability
+- Standby-Region quota and capacity planning; validate Service Quotas and production-scale readiness before a DR event
+- AWS Backup (including restore testing), fault isolation boundaries, static stability
+- Amazon Application Recovery Controller: zonal shift, zonal autoshift, routing controls, Region switch
 - Decoupling as a resilience tactic (ties back to Module 6)
 
 **Key discriminations**
@@ -227,7 +264,7 @@ Every module follows the same shape:
 
 ---
 
-## Module 8 — Security `[BOTH]`
+## Module 8 — Security `[BOTH; CloudOps heavy]`
 
 **Scope**
 - Encryption at rest vs. in transit — per service
@@ -237,7 +274,7 @@ Every module follows the same shape:
 - ACM: certificate provisioning, where certs can terminate
 - WAF (rules, web ACLs, rate limiting) vs. Shield Standard vs. Shield Advanced
 - GuardDuty vs. Inspector vs. Macie vs. Detective vs. Security Hub — five services people blur together
-- IAM Access Analyzer, Config rules for compliance
+- IAM Access Analyzer, IAM Policy Simulator, Config rules for compliance, and the current AWS Continuum name for the exam guide's AWS Security Agent
 - Cognito user pools vs. identity pools
 - Directory Service options
 
@@ -256,7 +293,7 @@ Every module follows the same shape:
 
 ---
 
-## Module 9 — Observability, Ops & IaC `[BOTH]`
+## Module 9 — Observability, Ops & IaC `[BOTH; CloudOps heavy]`
 
 **Scope**
 - CloudWatch: metrics (standard vs. custom), namespaces, dimensions, resolution
@@ -269,6 +306,12 @@ Every module follows the same shape:
 - CloudFormation: templates, stacks, StackSets, change sets, drift detection, nested stacks
 - CDK, SAM, Service Catalog
 - CodeCommit / CodeBuild / CodeDeploy / CodePipeline (deployment strategies: in-place, blue/green, canary)
+- CloudWatch dashboards and agent-based metrics/logs for EC2 and container workloads; CloudWatch network monitoring; EventBridge-driven notifications and remediation
+- Troubleshooting workflows: correlate metrics, CloudTrail, VPC Flow Logs, ELB access/WAF/CloudFront/container logs, and VPN/Direct Connect metrics; verify remediation
+- EventBridge rule troubleshooting, Systems Manager Automation, Kiro, and AWS DevOps Agent as operational-assistance examples
+- Deployment and automation operations: diagnose CloudFormation failures, use Systems Manager runbooks, and manage Git/Terraform-based deployments (remote state and locking)
+- StackSets permission models and AWS RAM (copy vs. share)
+- Amazon Managed Service for Prometheus, Amazon Managed Grafana, Container Insights, and monitoring Amazon Bedrock workloads
 
 **Key discriminations**
 - CloudTrail vs. Config vs. CloudWatch — reliably tested, reliably confused
@@ -286,29 +329,27 @@ Every module follows the same shape:
 
 ---
 
-## Module 10 — Cost, Billing & Governance `[CCP heavy, SAA moderate]`
+## Module 10 — Cost, Billing & Governance `[SAA moderate; CloudOps selected cost optimization]`
 
-> **Flagged as your largest knowledge gap.** This module gets expanded treatment and I'd recommend doing it *second*, right after Module 1 — not tenth. Cost reasoning is the hidden variable in a large share of SAA scenario questions (your NAT gateway example is a cost question wearing a networking costume), so learning it early makes Modules 2–9 easier rather than harder.
+> This module is primarily SAA preparation. For SOA-C03, focus on implementing cost and performance optimizations (for example, right-sizing and network-cost choices); detailed billing, support-plan, and cost-analysis content is not a CloudOps exam objective.
 
 **Scope**
 - The AWS pricing philosophy: pay-as-you-go, pay less by reserving, pay less per unit as you use more
 - What is actually free vs. charged (the classic traps: data transfer *in* is free, *out* is charged; cross-AZ transfer is charged both directions; inter-region transfer charged)
-- **Data transfer cost model** — its own dedicated section, because it silently drives many architecture answers ⚔️
+- **Data transfer cost model** — compare NAT Gateway hourly, processing, cross-AZ, and egress charges for the stated volume; avoid a universal "per AZ is cheaper" rule ⚔️
 - Compute pricing: On-Demand, Reserved Instances (payment options, terms), Savings Plans (Compute vs. EC2 Instance vs. SageMaker), Spot
 - Storage pricing: per-GB, request charges, retrieval fees, minimum durations, early deletion charges
 - Cost Explorer, AWS Budgets, budget actions, Cost & Usage Report, Cost Anomaly Detection
 - Billing Conductor, consolidated billing and volume discount aggregation
 - AWS Organizations: OUs, SCPs, consolidated billing, tag policies
 - Control Tower, landing zones, guardrails
-- Tagging strategy and cost allocation tags (activated vs. inactive)
-- Trusted Advisor: the five check categories, which are free vs. Business+
-- **Support plans:** Basic, Developer, Business, Enterprise On-Ramp, Enterprise — response times, TAM availability, cost. Nearly guaranteed on CCP
+- **Cost allocation tagging in practice (§6):** activation and backfill, case sensitivity and propagation, schema design, the enforcement ladder (Config → tag policies → SCPs → IaC default tags), Cost Categories and split charge rules, coverage measurement, rollout order
+- Trusted Advisor security findings and remediation
 - Pricing Calculator, Migration Evaluator
 - Well-Architected cost optimization pillar: right-sizing, elasticity, managed services
 
 **Key discriminations**
 - Savings Plans vs. Reserved Instances (flexibility vs. specificity)
-- Which support plan for a stated requirement — pure recall, easy points
 - SCP vs. IAM policy (guardrail vs. grant — SCPs never grant permissions)
 - Cost Explorer vs. CUR vs. Budgets (visualize vs. raw detail vs. alert)
 - Trusted Advisor vs. Compute Optimizer vs. Well-Architected Tool
@@ -317,48 +358,30 @@ Every module follows the same shape:
 - Data transfer cost map — annotated VPC showing exactly which arrows cost money (**this one will earn its keep**)
 - Organizations structure with OUs and SCP inheritance
 - Purchase-option decision tree (mind map)
-- Support plan comparison matrix
 
-**Est. time:** 5–6 hrs (larger than typical — this is the gap)
-
----
-
-## Module 11 — Migration & Data Transfer `[BOTH]`
-
-**Scope**
-- The 7 Rs migration strategies (rehost, replatform, refactor, repurchase, retire, retain, relocate)
-- Application Discovery Service, Migration Hub
-- Application Migration Service (MGN), Database Migration Service (DMS) + Schema Conversion Tool
-- Snow Family: Snowcone, Snowball Edge (Storage/Compute Optimized), Snowmobile — the "how long would the wire take" calculation ⚔️
-- DataSync vs. Storage Gateway vs. Transfer Family (SFTP/FTPS/FTP)
-- S3 Transfer Acceleration vs. Snowball vs. Direct Connect — the bandwidth/time/volume fork
-- Cloud adoption framework basics `[CCP]`
-
-**Key discriminations**
-- Snowball vs. DataSync vs. Direct Connect (data volume ÷ available bandwidth vs. deadline)
-- DataSync vs. Storage Gateway (one-time/scheduled transfer vs. ongoing hybrid access)
-- DMS homogeneous vs. heterogeneous (SCT is the tell)
-
-**Diagrams**
-- Data transfer method decision tree with volume/time thresholds (mind map)
-- DMS migration flow with CDC for minimal downtime
-
-**Est. time:** 3 hrs
+**Est. time:** 5–6 hrs
 
 ---
 
-## Module 12 — Capstone: Reference Architectures & Mixed Drills
+## Module 11 — Migration, Data Transfer & Ingestion `[SAA + selected CloudOps topics]`
 
-**Scope** — six reference architectures built end-to-end, each annotated with the design decisions and their alternatives:
+**Completed:** [Module 11 study module](./module-11-migration-and-data-transfer.md). Covers migration strategy, server/data/database transfer choices, the Snowball vs. DataSync vs. Direct Connect bandwidth/deadline fork, ingestion and transformation, operational checks, and 12 explained scenario questions.
 
-1. **Highly available 3-tier web application** — ALB + ASG + RDS Multi-AZ across AZs
-2. **Serverless web application** — CloudFront + S3 + API Gateway + Lambda + DynamoDB
-3. **Decoupled asynchronous processing** — API GW + SQS + Lambda/ECS workers + S3
-4. **Hybrid enterprise architecture** — Direct Connect + VPN backup + TGW + on-prem AD integration
-5. **Multi-region active-active** — Route 53 latency routing + Aurora Global + DynamoDB Global Tables + S3 CRR
-6. **Data lake / analytics** — S3 + Glue + Athena + QuickSight, with Kinesis ingestion
+**Exam answer vs. real world:** SAA-C03's in-scope list still names Snow Family, Application Migration Service and Application Discovery Service, so the module teaches those as the exam answers. A table at the top lists what changed in real life (Snowball Edge and Migration Hub closed to new customers, MGN renamed AWS Transform MGN, DMS Fleet Advisor discontinued).
 
-**Then:** 60–80 mixed scenario questions in your practice-quiz format, deliberately shuffled across domains so you practice *identifying which domain a question is in* — that's the skill the real exam actually tests, and studying by module quietly hides it.
+**Exam emphasis:** SAA-C03 data ingestion, migration, storage-cost, and database-migration objectives; selected SOA-C03 S3 transfer-performance objectives. SOA study remains operational rather than hybrid-network design.
+
+**Est. time:** 4–5 hrs
+
+---
+
+## Module 12 — Capstone: Reference Architectures & Mixed Review
+
+**Completed:** [Module 12 capstone](./module-12-capstone-reference-architectures.md). Includes six reference architectures—three-tier HA, serverless web, decoupled processing, hybrid connectivity, multi-Region, and data lake/analytics—with design decisions and tradeoffs.
+
+**Practice:** 48 interleaved scenario questions, each set in one of the six architectures, with answers and distractor explanations. None repeats a practice-bank question. The answer reveals the exam and objective so you can map misses to a domain and module. These are Q&A drills, not labs.
+
+**Scope note:** The hybrid architecture is primarily SAA-C03 design practice. For SOA-C03, focus on operational configuration and troubleshooting; designing hybrid and multi-VPC networking is outside the SOA-C03 target-candidate scope.
 
 **Est. time:** 6–8 hrs
 
@@ -401,20 +424,21 @@ Assumes ~2 hrs/weekday and ~4 hrs/weekend day. Adjust the ratio, not the sequenc
 
 | Week | Modules | Notes |
 |---|---|---|
-| **1** | 1 → **10** → 2 | Foundations, then cost early (your gap, and it unlocks everything else), then the networking block |
+| **1** | 1 → **10** → 2 | Foundations, selected cost concepts, then the networking block |
 | **2** | 3 → 4 → 5 | Compute, storage, databases — the volume weeks |
 | **3** | 6 → 7 → 8 → 9 | Integration, resilience, security, ops. Module 9 will go fast given your background |
 | **3.5** | 11 → 12 | Migration, then capstone architectures + mixed drills |
 
-**Exam sequencing:** sit **CCP at the end of Week 2**. By then you'll have covered essentially all of its content (Modules 1, 3, 4, 10 carry most of it) and it's a meaningful confidence anchor. Then SAA at the end of Week 4 after the capstone drills.
+**Exam sequencing:** Do not schedule CCP as part of this plan. After the modules, take separate timed practice exams for SOA-C03 and SAA-C03; schedule each certification exam only after reviewing misses against that exam's blueprint. The exams are distinct Associate-level targets, not a CCP-to-SAA sequence.
 
-**Non-negotiable:** two full-length timed SAA practice exams in the final week, with every miss traced back to a module. Wrong-answer analysis beats re-reading by a wide margin at this stage.
+**Non-negotiable:** take at least one full-length timed practice exam for each target in the final week, tracing every miss to a module and to the relevant exam domain. Use the official exam guides to identify any remaining gaps.
+
+## Domain-organized practice banks
+
+- [SOA-C03 practice bank](./practice-soa-c03.md) — 33 questions, weighted roughly by official domain (7 / 7 / 7 / 5 / 7), including five Select TWO items.
+- [SAA-C03 practice bank](./practice-saa-c03.md) — 28 questions, weighted roughly by official domain (8 / 7 / 7 / 6), including two Select TWO items.
+
+These are question-and-answer practice sets, not labs. Each item identifies its domain objective and includes the correct answer plus a rationale for every option. Wrong answers are written to be plausible, and correct-answer letters are balanced across A–D, so neither the letter nor the obviously silly options will give an answer away. Use them after reviewing the corresponding modules, then revisit the objective and module for any missed questions.
 
 ---
 
-## Open questions before I start writing content
-
-1. **Depth of scenario drills** — 6–8 per module (~90 total) is my default. More? Fewer, in favor of deeper explanations?
-2. **Teleprompter scripts** — you normally produce spoken-language scripts alongside course material. Do you want those here, or is this study-for-yourself material where the Markdown is enough?
-3. **Lucid organization** — one folder for all 19 diagrams, or a folder per module?
-4. **Module 10 placement** — I've moved cost to second in the schedule but left it numbered 10. Want me to renumber so the doc order matches the study order?

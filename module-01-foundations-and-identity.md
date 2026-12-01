@@ -1,6 +1,6 @@
 # Module 1 — Foundations & Identity
 
-**Covers:** `[CCP]` + `[SAA]` · **Est. time:** 3–4 hrs
+**Covers:** `[CloudOps]` + `[SAA]` · **Est. time:** 3–4 hrs
 **Diagrams:** [IAM Policy Evaluation Logic](https://lucid.app/lucidchart/a3b03215-7132-4244-aa7c-3bb5e13ec0d6/edit)
 
 ---
@@ -85,7 +85,7 @@ The useful version is that the line *moves depending on the service model*:
 
 **Constants regardless of service:** IAM configuration, your data, and network access controls are *always* yours. If an answer choice says "AWS will manage your IAM policies" or "AWS classifies your data," it's wrong.
 
-**The classic CCP trap:** "Who is responsible for patching the operating system of an RDS instance?" — AWS. "Of an EC2 instance?" — you. Same word, different answer, and both appear.
+**Shared-responsibility check:** "Who is responsible for patching the operating system of an RDS instance?" — AWS. "Of an EC2 instance?" — you. The service model changes the answer.
 
 ---
 
@@ -202,16 +202,16 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 **Q1.** A company runs an application on EC2 instances that needs to read objects from an S3 bucket. The security team requires that no long-term credentials exist on the instances. What should a solutions architect recommend?
 
 - **A.** Create an IAM user, generate access keys, and store them in `/etc/aws/credentials` on each instance
-- **B.** Create an IAM role with S3 read permissions and attach it to the instances via an instance profile
-- **C.** Embed the access keys in the application code and encrypt the code repository
+- **B.** Embed the access keys in the application code and encrypt the code repository
+- **C.** Create an IAM role with S3 read permissions and attach it to the instances via an instance profile
 - **D.** Store access keys in the EC2 user data script
 
 <details><summary>Answer</summary>
 
-**B.** An IAM role delivers temporary, automatically rotated credentials through the instance metadata service — nothing long-lived on disk.
+**C.** An IAM role delivers temporary, automatically rotated credentials through the instance metadata service — nothing long-lived on disk.
 
 - **A** — access keys are long-term credentials by definition; encrypting the file doesn't change that, and the instance must decrypt it anyway.
-- **C** — encrypting the repo protects the repo, not the running instance. The keys still exist and still leak.
+- **B** — encrypting the repo protects the repo, not the running instance. The keys still exist and still leak.
 - **D** — user data is retrievable from the metadata service by anything running on the instance. This is *worse* than a file.
 
 **Pattern:** any answer containing "access keys" plus "EC2" is wrong.
@@ -221,18 +221,18 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q2.** An organization has an SCP attached to an OU that denies all actions in `eu-west-1`. An IAM user in an account within that OU has the `AdministratorAccess` policy attached. What happens when the user tries to launch an EC2 instance in `eu-west-1`?
 
-- **A.** The action succeeds — `AdministratorAccess` grants all actions
-- **B.** The action is denied by the SCP
-- **C.** The action succeeds only if the user has MFA enabled
-- **D.** The action succeeds because SCPs only apply to roles, not users
+- **A.** The action is denied by the SCP
+- **B.** The action succeeds only if the user has MFA enabled
+- **C.** The action succeeds because SCPs only apply to roles, not users
+- **D.** The action succeeds — `AdministratorAccess` grants all actions
 
 <details><summary>Answer</summary>
 
-**B.** An explicit `Deny` in an SCP cannot be overridden by any identity-based policy, including `AdministratorAccess`.
+**A.** An explicit `Deny` in an SCP cannot be overridden by any identity-based policy, including `AdministratorAccess`.
 
-- **A** — misunderstands the hierarchy. `AdministratorAccess` is an `Allow`, and explicit `Deny` beats explicit `Allow`.
-- **C** — MFA is irrelevant; no condition changes an explicit `Deny` unless the deny itself is conditional.
-- **D** — false. SCPs apply to all IAM principals in the account, including the root user.
+- **B** — MFA is irrelevant; no condition changes an explicit `Deny` unless the deny itself is conditional.
+- **C** — false. SCPs apply to all IAM principals in the account, including the root user.
+- **D** — misunderstands the hierarchy. `AdministratorAccess` is an `Allow`, and explicit `Deny` beats explicit `Allow`.
 
 **Pattern:** SCP + `AdministratorAccess` in the same question is almost always testing deny-wins.
 </details>
@@ -241,18 +241,18 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q3.** Account A owns an S3 bucket. A role in Account B needs to write objects to it. Which configuration is required?
 
-- **A.** An identity-based policy in Account B allowing `s3:PutObject` on the bucket
-- **B.** A bucket policy in Account A allowing the Account B role to `s3:PutObject`
-- **C.** Both A and B
-- **D.** VPC peering between the two accounts
+- **A.** A bucket policy in Account A allowing the Account B role to `s3:PutObject`
+- **B.** An identity-based policy in Account B allowing `s3:PutObject` on the bucket
+- **C.** VPC peering between the two accounts
+- **D.** Both A and B
 
 <details><summary>Answer</summary>
 
-**C.** Cross-account access requires an `Allow` on **both** sides — the resource owner's resource-based policy and the caller's identity-based policy.
+**D.** Cross-account access requires an `Allow` on **both** sides — the resource owner's resource-based policy and the caller's identity-based policy.
 
-- **A** alone — Account B can't unilaterally grant itself access to another account's resource.
-- **B** alone — insufficient for a *role* in Account B; the role's own policy must also permit the action. (Note: for an IAM *user* accessing via a bucket policy that names the user directly, the bucket policy can suffice — but roles need both, and the exam's default framing is "both.")
-- **D** — VPC peering is network connectivity. S3 access is an API/IAM concern, not a routing one.
+- **A** alone — insufficient for a *role* in Account B; the role's own policy must also permit the action. (Note: for an IAM *user* accessing via a bucket policy that names the user directly, the bucket policy can suffice — but roles need both, and the exam's default framing is "both.")
+- **B** alone — Account B can't unilaterally grant itself access to another account's resource.
+- **C** — VPC peering is network connectivity. S3 access is an API/IAM concern, not a routing one.
 
 **Pattern:** "cross-account" is a two-sided-policy question until proven otherwise.
 </details>
@@ -261,17 +261,17 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q4.** A company must ensure that data for a new application never leaves Germany for regulatory reasons. Which is the primary architectural decision?
 
-- **A.** Enable encryption at rest with KMS
+- **A.** Use CloudFront to cache content in Germany
 - **B.** Deploy in the `eu-central-1` Region and use SCPs to deny resource creation elsewhere
-- **C.** Use CloudFront to cache content in Germany
+- **C.** Enable encryption at rest with KMS
 - **D.** Enable S3 Cross-Region Replication to a German bucket
 
 <details><summary>Answer</summary>
 
 **B.** Region selection is the control that satisfies data residency; SCPs with `aws:RequestedRegion` enforce it so no one can accidentally deploy elsewhere.
 
-- **A** — encryption protects data confidentiality, not its geographic location. Encrypted data in the wrong country is still in the wrong country.
-- **C** — CloudFront caches at edge locations *worldwide*; this actively works against the requirement.
+- **A** — CloudFront caches at edge locations *worldwide*; this actively works against the requirement.
+- **C** — encryption protects data confidentiality, not its geographic location. Encrypted data in the wrong country is still in the wrong country.
 - **D** — replication *copies* data, meaning it now exists in two places. The original still sits wherever it was.
 
 **Pattern:** compliance/residency = Region choice + SCP enforcement, never encryption alone.
@@ -281,18 +281,18 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q5.** Which of the following is a customer responsibility under the Shared Responsibility Model for Amazon RDS?
 
-- **A.** Patching the database engine
-- **B.** Replacing failed hardware in the data center
+- **A.** Patching the underlying host operating system
+- **B.** Patching the database engine
 - **C.** Configuring security groups controlling access to the DB instance
-- **D.** Patching the underlying host operating system
+- **D.** Replacing failed hardware in the data center
 
 <details><summary>Answer</summary>
 
 **C.** Network access control is always the customer's job, on every service.
 
-- **A** — AWS applies engine patches; you choose the maintenance window. (Note the nuance: *scheduling* is yours, *performing* is AWS's.)
-- **B** — physical infrastructure is always AWS.
-- **D** — with RDS you have no host OS access; AWS handles it. This would be your job on EC2.
+- **A** — with RDS you have no host OS access; AWS handles it. This would be your job on EC2.
+- **B** — AWS applies engine patches; you choose the maintenance window. (Note the nuance: *scheduling* is yours, *performing* is AWS's.)
+- **D** — physical infrastructure is always AWS.
 
 **Pattern:** the constants — IAM, network config, and your data — are yours on every service.
 </details>
@@ -301,18 +301,18 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q6.** A solutions architect needs to allow a team of developers to create IAM roles for their applications, but must guarantee those roles can never be granted more permissions than the developers themselves have. What should be used?
 
-- **A.** A service control policy on the account
-- **B.** A permissions boundary attached to the developer roles
-- **C.** An IAM group containing the developers
-- **D.** A resource-based policy on IAM
+- **A.** A permissions boundary attached to the developer roles
+- **B.** An IAM group containing the developers
+- **C.** A resource-based policy on IAM
+- **D.** A service control policy on the account
 
 <details><summary>Answer</summary>
 
-**B.** A permissions boundary sets the maximum permissions an identity can have, and can be required as a condition on the role-creation action so any role they create inherits a boundary.
+**A.** A permissions boundary sets the maximum permissions an identity can have, and can be required as a condition on the role-creation action so any role they create inherits a boundary.
 
-- **A** — an SCP applies to the whole account uniformly; it can't express "no more than the creating developer has," and it would restrict everyone.
-- **C** — groups organize and grant permissions; they impose no ceiling on what a member can create.
-- **D** — IAM itself doesn't take resource-based policies in this sense. Distractor.
+- **B** — groups organize and grant permissions; they impose no ceiling on what a member can create.
+- **C** — IAM itself doesn't take resource-based policies in this sense. Distractor.
+- **D** — an SCP applies to the whole account uniformly; it can't express "no more than the creating developer has," and it would restrict everyone.
 
 **Pattern:** "cannot exceed / maximum permissions / delegate safely" → permissions boundary.
 </details>
@@ -322,17 +322,17 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 **Q7.** An application spans two Availability Zones. Instances in both AZs need concurrent read-write access to the same file data. Which storage should be used?
 
 - **A.** An EBS volume attached to an instance in each AZ
-- **B.** Amazon EFS mounted from instances in both AZs
-- **C.** Instance store volumes replicated by a cron job
-- **D.** An EBS snapshot restored in each AZ
+- **B.** Instance store volumes replicated by a cron job
+- **C.** An EBS snapshot restored in each AZ
+- **D.** Amazon EFS mounted from instances in both AZs
 
 <details><summary>Answer</summary>
 
-**B.** EFS is a regional, multi-AZ shared file system supporting concurrent access from many instances.
+**D.** EFS is a regional, multi-AZ shared file system supporting concurrent access from many instances.
 
 - **A** — an EBS volume exists in a single AZ and cannot be attached across AZs. (Even EBS Multi-Attach is same-AZ only, and requires a cluster-aware file system.)
-- **C** — instance store is ephemeral and lost on stop/terminate. A cron job is not concurrent access, it's eventual divergence.
-- **D** — restoring a snapshot creates two independent volumes that immediately drift apart. Not shared data.
+- **B** — instance store is ephemeral and lost on stop/terminate. A cron job is not concurrent access, it's eventual divergence.
+- **C** — restoring a snapshot creates two independent volumes that immediately drift apart. Not shared data.
 
 **Pattern:** "shared across AZs" + "file" → EFS. This is the AZ-scoping trap from §2 in practice.
 </details>
@@ -341,17 +341,17 @@ Identity Center (formerly AWS SSO) is the modern answer for **human** access acr
 
 **Q8.** A startup wants to reduce the operational burden of running its web application and has no dedicated operations staff. Which Well-Architected pillar most directly addresses this concern, and what does it favor?
 
-- **A.** Reliability — favoring multi-AZ deployments
+- **A.** Performance Efficiency — favoring larger instance types
 - **B.** Operational Excellence — favoring managed services and automation
-- **C.** Performance Efficiency — favoring larger instance types
+- **C.** Reliability — favoring multi-AZ deployments
 - **D.** Cost Optimization — favoring Spot Instances
 
 <details><summary>Answer</summary>
 
 **B.** "Reduce operational burden" / "no dedicated ops staff" is the signature phrasing of Operational Excellence, and the answer is managed and serverless services.
 
-- **A** — reliability is about surviving failure, not reducing toil. Multi-AZ actually adds some operational complexity.
-- **C** — bigger instances address performance, and do nothing for ops burden.
+- **A** — bigger instances address performance, and do nothing for ops burden.
+- **C** — reliability is about surviving failure, not reducing toil. Multi-AZ actually adds some operational complexity.
 - **D** — Spot *increases* operational complexity, since you must handle interruptions.
 
 **Pattern:** "small team / no ops staff / reduce management overhead" → the managed or serverless option, nearly every time.

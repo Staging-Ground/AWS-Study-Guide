@@ -1,6 +1,6 @@
 # Module 3 — Compute
 
-**Covers:** `[BOTH]` · **Est. time:** 5–6 hrs
+**Covers:** `[BOTH]` · **CloudOps emphasis:** fleet operations, AMI maintenance, scaling, and health-check troubleshooting · **Est. time:** 5–6 hrs
 **Diagrams:**
 - [Compute Selection Decision Tree](https://lucid.app/lucidchart/6c7555c2-3053-4f01-8258-b682aacc811b/edit)
 - [ASG & ALB Across Availability Zones](https://lucid.app/lucidchart/3749b1d1-1a3f-485a-9915-1d60700e83a8/edit)
@@ -65,6 +65,12 @@ You don't need to memorize instance sizes, but you do need to map a workload des
 
 **Graviton (`g` suffix: m6g, c7g)** are ARM-based and cheaper for equivalent performance. "Reduce cost with better price-performance" → Graviton, assuming the workload can be recompiled.
 
+### Optimize with metrics, tags, and recommendations
+
+Start with workload evidence, not instance-size guesses. Compare CloudWatch CPU, network, memory (when collected by the agent), and EBS throughput/IOPS against the application's latency and throughput needs. **AWS Compute Optimizer** uses utilization history to recommend right-sizing and suitable resource options; validate a recommendation against peak periods and application requirements before applying it.
+
+Resource tags do not measure performance. They help identify and group the resources in scope, preserve owner/environment context, and target approved Systems Manager automations or reports consistently. A good operational sequence is: filter the affected tagged resources, inspect their metrics and application impact, compare recommendations, then make and verify a controlled change.
+
 ---
 
 ## 3. Purchase options
@@ -101,6 +107,7 @@ Covered in depth in Module 10 §3. The short version for compute context:
 
 - **AMI** = OS + configuration + optionally pre-installed software. Region-scoped; **copy an AMI to use it in another Region.**
 - **Golden AMI** pattern: bake dependencies in to cut boot time. The alternative is **user data**, a bootstrap script that runs once at first launch.
+- **EC2 Image Builder** automates building, testing, versioning, and distributing AMIs (and container images). Use it to keep a repeatable golden-image pipeline rather than manually patching and copying AMIs.
 - **Instance metadata service** at `169.254.169.254` exposes instance details and IAM role credentials.
 - **IMDSv2** requires a session token (PUT then GET) specifically to defeat SSRF attacks. "Prevent credential theft via SSRF" → enforce IMDSv2.
 
@@ -255,17 +262,17 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 **Q1.** An application processes uploaded video files. Each job takes 45 minutes. The workload is bursty — sometimes zero jobs, sometimes hundreds. The team wants minimal operational overhead. What should be recommended?
 
 - **A.** AWS Lambda triggered by S3 events
-- **B.** An ECS service on Fargate, with tasks triggered from an SQS queue
-- **C.** A single large EC2 instance running continuously
-- **D.** Elastic Beanstalk with a fixed instance count
+- **B.** Elastic Beanstalk with a fixed instance count
+- **C.** An ECS service on Fargate, with tasks triggered from an SQS queue
+- **D.** A single large EC2 instance running continuously
 
 <details><summary>Answer</summary>
 
-**B.** Fargate has no execution time limit, requires no server management, scales to zero when the queue is empty, and scales out with demand.
+**C.** Fargate has no execution time limit, requires no server management, scales to zero when the queue is empty, and scales out with demand.
 
 - **A** — 45 minutes exceeds Lambda's hard **15-minute** limit. This is a disqualifier, not a tradeoff.
-- **C** — a single instance can't absorb hundreds of concurrent jobs and burns money when idle.
-- **D** — a fixed instance count fails the bursty requirement in both directions.
+- **B** — a fixed instance count fails the bursty requirement in both directions.
+- **D** — a single instance can't absorb hundreds of concurrent jobs and burns money when idle.
 
 **Pattern:** any duration over 15 minutes eliminates Lambda instantly. Check that first.
 </details>
@@ -274,18 +281,18 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 
 **Q2.** An Auto Scaling group behind an ALB is running instances that have become unresponsive to HTTP requests, but the ASG is not replacing them. What is the most likely cause?
 
-- **A.** The ASG's desired capacity is set too low
-- **B.** The ASG health check type is set to EC2 rather than ELB
+- **A.** The ASG health check type is set to EC2 rather than ELB
+- **B.** The instances are in a different AZ from the ALB
 - **C.** The ALB has no listener rule configured
-- **D.** The instances are in a different AZ from the ALB
+- **D.** The ASG's desired capacity is set too low
 
 <details><summary>Answer</summary>
 
-**B.** With the EC2 health check type, the ASG only monitors instance status checks. The VM is healthy, so from the ASG's perspective nothing is wrong — even though the application is dead. Switching to the ELB health check makes the ASG act on the load balancer's application-level check.
+**A.** With the EC2 health check type, the ASG only monitors instance status checks. The VM is healthy, so from the ASG's perspective nothing is wrong — even though the application is dead. Switching to the ELB health check makes the ASG act on the load balancer's application-level check.
 
-- **A** — desired capacity controls *how many* instances run, not whether unhealthy ones get replaced.
+- **B** — the ALB would mark cross-AZ targets unhealthy or unreachable, which is a different symptom.
 - **C** — with no listener rule, no traffic would reach the instances at all, and the ALB health check would fail visibly.
-- **D** — the ALB would mark cross-AZ targets unhealthy or unreachable, which is a different symptom.
+- **D** — desired capacity controls *how many* instances run, not whether unhealthy ones get replaced.
 
 **Pattern:** "instance is up but the app is down, and nothing is being replaced" is the ELB-health-check question. It appears frequently.
 </details>
@@ -294,18 +301,18 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 
 **Q3.** A company must run Oracle Database on AWS using existing licenses that are bound to physical CPU sockets. What EC2 option is required?
 
-- **A.** Dedicated Instances
-- **B.** Dedicated Hosts
-- **C.** Reserved Instances
-- **D.** A cluster placement group
+- **A.** Reserved Instances
+- **B.** A cluster placement group
+- **C.** Dedicated Instances
+- **D.** Dedicated Hosts
 
 <details><summary>Answer</summary>
 
-**B.** Only Dedicated Hosts give visibility into and control over the physical sockets and cores, which is what socket-bound BYOL licensing requires.
+**D.** Only Dedicated Hosts give visibility into and control over the physical sockets and cores, which is what socket-bound BYOL licensing requires.
 
-- **A** — Dedicated Instances also run on single-tenant hardware, but you get no socket/core visibility and can't satisfy the license audit.
-- **C** — Reserved Instances are a *billing* construct with no bearing on tenancy or licensing.
-- **D** — placement groups control physical proximity for latency, not tenancy.
+- **A** — Reserved Instances are a *billing* construct with no bearing on tenancy or licensing.
+- **B** — placement groups control physical proximity for latency, not tenancy.
+- **C** — Dedicated Instances also run on single-tenant hardware, but you get no socket/core visibility and can't satisfy the license audit.
 
 **Pattern:** "BYOL," "socket-based," "core-based licensing" → Dedicated Host. "Compliance requires isolated hardware" (with no licensing mention) → Dedicated Instance.
 </details>
@@ -314,18 +321,18 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 
 **Q4.** A Lambda function that resizes images is timing out. It is CPU-bound and currently allocated 256 MB of memory. What is the most effective fix?
 
-- **A.** Increase the memory allocation
-- **B.** Increase the timeout to 15 minutes
-- **C.** Enable provisioned concurrency
-- **D.** Move the function into a VPC
+- **A.** Increase the timeout to 15 minutes
+- **B.** Increase the memory allocation
+- **C.** Move the function into a VPC
+- **D.** Enable provisioned concurrency
 
 <details><summary>Answer</summary>
 
-**A.** Lambda allocates CPU proportionally to memory. Raising memory gives the function more CPU, which for a CPU-bound task cuts duration — often enough that the total cost stays flat or drops.
+**B.** Lambda allocates CPU proportionally to memory. Raising memory gives the function more CPU, which for a CPU-bound task cuts duration — often enough that the total cost stays flat or drops.
 
-- **B** — a longer timeout lets a slow function keep running slowly. It doesn't make it faster, and it raises cost.
-- **C** — provisioned concurrency eliminates *cold starts*. It has no effect on the speed of the execution itself.
-- **D** — a VPC attachment adds networking, not compute. If anything it adds ENI setup latency.
+- **A** — a longer timeout lets a slow function keep running slowly. It doesn't make it faster, and it raises cost.
+- **C** — a VPC attachment adds networking, not compute. If anything it adds ENI setup latency.
+- **D** — provisioned concurrency eliminates *cold starts*. It has no effect on the speed of the execution itself.
 
 **Pattern:** "Lambda is slow and CPU-bound" → more memory. This is counterintuitive enough that it's a favorite question.
 </details>
@@ -334,18 +341,18 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 
 **Q5.** A financial application runs 500 tightly coupled HPC nodes that require the lowest possible network latency between them. Which placement strategy should be used?
 
-- **A.** Spread placement group
-- **B.** Cluster placement group
-- **C.** Partition placement group
-- **D.** Instances distributed across three Availability Zones
+- **A.** Partition placement group
+- **B.** Spread placement group
+- **C.** Instances distributed across three Availability Zones
+- **D.** Cluster placement group
 
 <details><summary>Answer</summary>
 
-**B.** Cluster placement groups pack instances close together in a single AZ, delivering the lowest latency and highest per-flow throughput — exactly what tightly coupled HPC needs.
+**D.** Cluster placement groups pack instances close together in a single AZ, delivering the lowest latency and highest per-flow throughput — exactly what tightly coupled HPC needs.
 
-- **A** — spread groups are limited to **7 instances per AZ** and deliberately separate hardware, which is the opposite goal. 500 instances is impossible.
-- **C** — partition groups isolate racks for fault tolerance in distributed data stores, adding latency rather than minimizing it.
-- **D** — spanning AZs maximizes resilience but introduces cross-AZ latency, defeating the stated requirement.
+- **A** — partition groups isolate racks for fault tolerance in distributed data stores, adding latency rather than minimizing it.
+- **B** — spread groups are limited to **7 instances per AZ** and deliberately separate hardware, which is the opposite goal. 500 instances is impossible.
+- **C** — spanning AZs maximizes resilience but introduces cross-AZ latency, defeating the stated requirement.
 
 **Pattern:** cluster = performance (accepting correlated failure). Spread = resilience (accepting a 7-per-AZ cap). Partition = large distributed data systems.
 </details>
@@ -355,17 +362,17 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 **Q6.** An ecommerce site has predictable traffic increases every weekday from 8–10 a.m., plus unpredictable spikes during flash sales. What scaling configuration is most appropriate?
 
 - **A.** Simple scaling with a long cooldown
-- **B.** Scheduled scaling for the morning increase, plus target tracking on CPU utilization
-- **C.** Manual scaling ahead of each event
-- **D.** A fixed instance count sized for peak
+- **B.** A fixed instance count sized for peak
+- **C.** Scheduled scaling for the morning increase, plus target tracking on CPU utilization
+- **D.** Manual scaling ahead of each event
 
 <details><summary>Answer</summary>
 
-**B.** Scheduled scaling pre-warms capacity for the known pattern (avoiding the lag of reactive scaling), and target tracking handles the unpredictable spikes automatically.
+**C.** Scheduled scaling pre-warms capacity for the known pattern (avoiding the lag of reactive scaling), and target tracking handles the unpredictable spikes automatically.
 
 - **A** — simple scaling reacts slowly and a long cooldown makes it worse during flash sales.
-- **C** — manual scaling fails the "unpredictable" half outright.
-- **D** — sizing for peak wastes money for most of the day and still may not cover a flash sale.
+- **B** — sizing for peak wastes money for most of the day and still may not cover a flash sale.
+- **D** — manual scaling fails the "unpredictable" half outright.
 
 **Pattern:** when a scenario names both a *predictable* and an *unpredictable* pattern, the answer combines scheduled and dynamic scaling.
 </details>
@@ -374,17 +381,17 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 
 **Q7.** A team runs containerized microservices and wants to use their existing Kubernetes manifests, Helm charts, and kubectl workflows on AWS with as little control-plane management as possible. What should be used?
 
-- **A.** Amazon ECS with the Fargate launch type
+- **A.** EC2 instances running a self-managed Kubernetes cluster
 - **B.** Amazon EKS with managed node groups or Fargate profiles
-- **C.** EC2 instances running a self-managed Kubernetes cluster
+- **C.** Amazon ECS with the Fargate launch type
 - **D.** AWS Elastic Beanstalk with a multi-container Docker platform
 
 <details><summary>Answer</summary>
 
 **B.** EKS provides a managed Kubernetes control plane that speaks the standard API, so existing manifests, Helm charts, and kubectl all work unchanged.
 
-- **A** — ECS is AWS-proprietary. Task definitions are not Kubernetes manifests, so everything would need rewriting.
-- **C** — self-managed Kubernetes means running and patching etcd and the control plane yourself, contradicting "as little control-plane management as possible."
+- **A** — self-managed Kubernetes means running and patching etcd and the control plane yourself, contradicting "as little control-plane management as possible."
+- **C** — ECS is AWS-proprietary. Task definitions are not Kubernetes manifests, so everything would need rewriting.
 - **D** — Beanstalk's Docker platform doesn't provide the Kubernetes API.
 
 **Pattern:** "existing Kubernetes tooling / manifests / Helm / kubectl" is the EKS signature. Without it, ECS is usually the simpler and cheaper answer.
@@ -395,22 +402,40 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 **Q8.** An ASG terminates instances during scale-in, but the operations team needs application logs uploaded to S3 before each instance disappears. What should be implemented?
 
 - **A.** A lifecycle hook on the terminating state
-- **B.** A longer ASG cooldown period
-- **C.** Termination protection on the instances
+- **B.** Termination protection on the instances
+- **C.** A longer ASG cooldown period
 - **D.** A CloudWatch alarm on the scale-in event
 
 <details><summary>Answer</summary>
 
 **A.** A `Terminating:Wait` lifecycle hook pauses termination, giving a script or automation time to upload logs before the instance is released.
 
-- **B** — cooldown governs the interval between scaling *activities*, not the shutdown sequence of an individual instance.
-- **C** — termination protection blocks the ASG from scaling in at all, defeating the purpose of scale-in.
+- **B** — termination protection blocks the ASG from scaling in at all, defeating the purpose of scale-in.
+- **C** — cooldown governs the interval between scaling *activities*, not the shutdown sequence of an individual instance.
 - **D** — an alarm notifies you after the fact; it can't hold the instance open.
 
 **Pattern:** "do something before an instance is terminated" or "finish bootstrapping before it enters service" → lifecycle hook.
 </details>
 
 ---
+
+**Q9.** An operations team must right-size about 400 EC2 instances, but only the production instances owned by the payments team, and only with evidence-based changes. What is the best approach?
+
+- **A.** Resize any instance whose average CPU over the last 24 hours is below 20%
+- **B.** Select the instances by their `Owner` and `Environment` tags, review Compute Optimizer recommendations alongside CloudWatch utilization (including agent memory metrics) over a full business cycle, then resize in a controlled change
+- **C.** Move the payments instances to a Compute Savings Plan, which right-sizes covered instances automatically
+- **D.** Apply Compute Optimizer's recommendations to every instance in the account, since they are based on observed utilization
+
+<details><summary>Answer</summary>
+
+**B.** Tags scope the change to the right resources. Compute Optimizer uses utilization history, but without the CloudWatch agent it cannot see memory, and recommendations should be checked against peak periods before acting.
+
+- **A** — A 24-hour CPU average hides weekly or monthly peaks and ignores memory, network and I/O.
+- **C** — Savings Plans discount usage; they never change instance sizes.
+- **D** — This ignores the scope (only payments production) and skips validating against peaks and memory.
+
+**Objective:** SOA-C03 Skill 1.3.1 — optimize compute using performance metrics, resource tags and AWS tools.
+</details>
 
 ## 12. Before you move on — self-check
 
@@ -425,6 +450,7 @@ Runs longer than 15 minutes, needs persistent local state, needs a specific OS o
 - [ ] Fargate vs. EC2 launch type — the two deciding factors
 - [ ] Why does raising Lambda memory sometimes make a function *cheaper*?
 - [ ] Reserved vs. provisioned concurrency
+- [ ] How do CloudWatch metrics, resource tags, and Compute Optimizer each contribute to right-sizing?
 
 ---
 

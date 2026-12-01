@@ -1,6 +1,6 @@
 # Module 5 — Databases & Caching
 
-**Covers:** `[SAA heavy]` · **Est. time:** 6–7 hrs
+**Covers:** `[SAA heavy]` + `[CloudOps moderate]` · **Est. time:** 6–7 hrs
 **Diagrams:**
 - [Database Selection Decision Tree](https://lucid.app/lucidchart/114125d4-7aa7-4368-992c-82245a4139d7/edit)
 - [Multi-AZ vs Read Replicas](https://lucid.app/lucidchart/9c8ad705-4dc6-45e0-9ea5-d0b44e6d394a/edit)
@@ -70,7 +70,8 @@ Pools and shares database connections. The answer when **Lambda functions exhaus
 
 - **IAM database authentication** — connect using IAM credentials instead of passwords
 - **Storage autoscaling** — grows the volume automatically as it fills
-- **Performance Insights** — identifies slow queries and bottlenecks
+- **Performance Insights / CloudWatch Database Insights** — use database load and top SQL/resource views to identify bottlenecks; review Performance Insights proactive recommendations where available instead of changing capacity based on a single metric. See [RDS Database Insights](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PerfInsights.html) for current interface and feature details.
+- **CloudWatch monitoring:** correlate `CPUUtilization`, `FreeableMemory`, `DatabaseConnections`, `FreeStorageSpace`, and read/write latency or IOPS with database load and query evidence before changing the instance class, storage, or query design.
 - **RDS Custom** — for Oracle/SQL Server workloads needing OS and database-level access
 
 ---
@@ -193,10 +194,12 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 | **Athena** | Serverless SQL directly over S3 | "no infrastructure," "occasional queries," "query logs in S3" |
 | **EMR** | Managed Hadoop/Spark | "Spark," "Hadoop," "custom big data frameworks" |
 | **Glue** | Serverless ETL + Data Catalog | "ETL," "schema discovery," "crawl and catalog" |
-| **QuickSight** | BI visualization | "dashboards for business users" |
+| **AWS Quick (Quick Sight)** | BI visualization and dashboards (the SAA-C03 guide may call this **Amazon Quick**) | "dashboards for business users" |
 | **OpenSearch** | Search and log analytics | "full-text search," "log analytics," "operational dashboards" |
 
 **Athena vs. Redshift** is the pair to get right: Athena is serverless, pay-per-query-scanned, ideal for **infrequent** queries over S3. Redshift requires a provisioned cluster and wins for **sustained, complex** analytical workloads. "Occasionally query logs stored in S3 with no infrastructure to manage" → **Athena**.
+
+**Current naming:** AWS documentation describes **AWS Quick** as the current service and **Quick Sight** as its data-visualization feature, evolved from Amazon QuickSight. Recognize the exam-guide term **Amazon Quick** and the older **QuickSight** name; the visualization use case maps to Quick Sight. See [What is AWS Quick?](https://docs.aws.amazon.com/quick/latest/userguide/what-is.html).
 
 ---
 
@@ -237,17 +240,17 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q1.** An application uses RDS for MySQL. Business reporting queries run during the day and slow down customer transactions. The database must also survive the loss of an Availability Zone. What should be implemented?
 
-- **A.** Enable Multi-AZ
-- **B.** Add a read replica and direct reporting queries to it
-- **C.** Enable Multi-AZ and add a read replica, directing reporting queries to the replica
+- **A.** Enable Multi-AZ and add a read replica, directing reporting queries to the replica
+- **B.** Enable Multi-AZ
+- **C.** Add a read replica and direct reporting queries to it
 - **D.** Increase the instance size
 
 <details><summary>Answer</summary>
 
-**C.** Two separate requirements are stated, and they need two different features. Multi-AZ delivers AZ resilience; the read replica offloads reporting.
+**A.** Two separate requirements are stated, and they need two different features. Multi-AZ delivers AZ resilience; the read replica offloads reporting.
 
-- **A** — the standby in a Multi-AZ deployment is **not readable**. It does nothing whatsoever for the reporting load.
-- **B** — solves reporting but leaves the database exposed to an AZ failure. Read replicas do not fail over automatically.
+- **B** — the standby in a Multi-AZ deployment is **not readable**. It does nothing whatsoever for the reporting load.
+- **C** — solves reporting but leaves the database exposed to an AZ failure. Read replicas do not fail over automatically.
 - **D** — a bigger instance postpones the problem, costs more, and provides no AZ resilience.
 
 **Pattern:** when a question states two requirements, check whether one answer covers both. Here none does, so the combined answer wins.
@@ -257,18 +260,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q2.** A DynamoDB table has been in production for a year. A new feature requires querying items by an attribute that is not the partition key or sort key. What should be created?
 
-- **A.** A Local Secondary Index
-- **B.** A Global Secondary Index
-- **C.** A new table with the attribute as the partition key
-- **D.** Enable DynamoDB Streams
+- **A.** A new table with the attribute as the partition key
+- **B.** A Local Secondary Index
+- **C.** Enable DynamoDB Streams
+- **D.** A Global Secondary Index
 
 <details><summary>Answer</summary>
 
-**B.** GSIs use a different partition key and, critically, **can be created at any time** on an existing table.
+**D.** GSIs use a different partition key and, critically, **can be created at any time** on an existing table.
 
-- **A** — LSIs can only be created **at table creation**. The table is a year old, so this is impossible, not merely suboptimal.
-- **C** — duplicating the table creates a consistency problem and doubles storage. A GSI is the native solution.
-- **D** — Streams capture changes for downstream processing; they don't provide a query access pattern.
+- **A** — duplicating the table creates a consistency problem and doubles storage. A GSI is the native solution.
+- **B** — LSIs can only be created **at table creation**. The table is a year old, so this is impossible, not merely suboptimal.
+- **C** — Streams capture changes for downstream processing; they don't provide a query access pattern.
 
 **Pattern:** "existing table" plus "new access pattern" eliminates LSI on timing alone. That single fact answers the question.
 </details>
@@ -277,18 +280,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q3.** A serverless application uses hundreds of concurrent Lambda functions that connect to an RDS PostgreSQL database. The database is running out of available connections. What should be implemented?
 
-- **A.** Increase the RDS instance size
+- **A.** Enable Multi-AZ
 - **B.** Add a read replica
 - **C.** Use RDS Proxy between Lambda and the database
-- **D.** Enable Multi-AZ
+- **D.** Increase the RDS instance size
 
 <details><summary>Answer</summary>
 
 **C.** RDS Proxy pools and reuses connections, so hundreds of Lambda invocations share a small pool rather than each opening its own. It also improves failover time.
 
-- **A** — a larger instance raises the connection limit somewhat, but Lambda concurrency can scale far faster than instance size. It treats the symptom expensively.
+- **A** — Multi-AZ is about availability and has no bearing on connection limits.
 - **B** — a read replica helps read throughput, not connection exhaustion, and writes still hit the primary.
-- **D** — Multi-AZ is about availability and has no bearing on connection limits.
+- **D** — a larger instance raises the connection limit somewhat, but Lambda concurrency can scale far faster than instance size. It treats the symptom expensively.
 
 **Pattern:** "Lambda" plus "database connections" is RDS Proxy's signature use case.
 </details>
@@ -297,18 +300,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q4.** A gaming leaderboard requires microsecond read latency and must retain data durably as the system of record. Which service fits?
 
-- **A.** ElastiCache for Redis
+- **A.** ElastiCache for Memcached
 - **B.** Amazon MemoryDB for Redis
 - **C.** DynamoDB with DAX
-- **D.** ElastiCache for Memcached
+- **D.** ElastiCache for Redis
 
 <details><summary>Answer</summary>
 
 **B.** MemoryDB is a durable in-memory database — microsecond reads with the durability needed to serve as the system of record, and it supports Redis sorted sets, which is exactly the leaderboard data structure.
 
-- **A** — ElastiCache for Redis is a **cache** sitting in front of a database. It can persist snapshots but isn't intended as the primary durable store.
+- **A** — Memcached has no persistence and no sorted sets, failing both requirements.
 - **C** — DAX delivers microsecond reads, but the durable store behind it is DynamoDB, and DynamoDB has no native sorted-set semantics for ranked leaderboards.
-- **D** — Memcached has no persistence and no sorted sets, failing both requirements.
+- **D** — ElastiCache for Redis is a **cache** sitting in front of a database. It can persist snapshots but isn't intended as the primary durable store.
 
 **Pattern:** "in-memory" plus "system of record / durable primary" is MemoryDB. Without the durability requirement, ElastiCache would be right.
 </details>
@@ -318,16 +321,16 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 **Q5.** A company needs a relational database serving users in North America and Europe with low read latency in both, and must be able to fail over to Europe within a minute if the primary Region fails. What should be used?
 
 - **A.** RDS with a cross-Region read replica
-- **B.** Aurora Global Database
-- **C.** DynamoDB Global Tables
+- **B.** DynamoDB Global Tables
+- **C.** Aurora Global Database
 - **D.** RDS Multi-AZ in both Regions
 
 <details><summary>Answer</summary>
 
-**B.** Aurora Global Database replicates to secondary Regions with typically sub-second lag, serves local low-latency reads, and promotes a secondary Region in under a minute.
+**C.** Aurora Global Database replicates to secondary Regions with typically sub-second lag, serves local low-latency reads, and promotes a secondary Region in under a minute.
 
 - **A** — an RDS cross-Region replica works for reads, but promotion is manual and slower, making the one-minute RTO unrealistic.
-- **C** — DynamoDB is NoSQL. The question specifies **relational**.
+- **B** — DynamoDB is NoSQL. The question specifies **relational**.
 - **D** — Multi-AZ operates *within* a Region. Two independent Multi-AZ deployments aren't replicating to each other at all.
 
 **Pattern:** "relational" plus "multi-Region" plus "fast failover" is Aurora Global Database's exact positioning.
@@ -337,18 +340,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q6.** An application stores user session data in memory on EC2 instances behind an ALB. When the Auto Scaling group scales in, users are logged out. What is the best solution?
 
-- **A.** Enable sticky sessions on the ALB
-- **B.** Store session data in ElastiCache
+- **A.** Store session data in ElastiCache
+- **B.** Increase the instance size so fewer instances are needed
 - **C.** Disable scale-in on the Auto Scaling group
-- **D.** Increase the instance size so fewer instances are needed
+- **D.** Enable sticky sessions on the ALB
 
 <details><summary>Answer</summary>
 
-**B.** Externalizing sessions makes the application tier stateless, so any instance can serve any user and instances can come and go freely.
+**A.** Externalizing sessions makes the application tier stateless, so any instance can serve any user and instances can come and go freely.
 
-- **A** — sticky sessions bind a user to one instance. When that instance is terminated the session is still lost, and it also skews load distribution.
+- **B** — fewer, larger instances still lose sessions when any one is replaced.
 - **C** — disabling scale-in defeats the purpose of auto scaling and wastes money.
-- **D** — fewer, larger instances still lose sessions when any one is replaced.
+- **D** — sticky sessions bind a user to one instance. When that instance is terminated the session is still lost, and it also skews load distribution.
 
 **Pattern:** "sessions lost on scale-in" → externalize state. This connects Module 3's ASG material to caching, and the exam likes crossing those boundaries.
 </details>
@@ -357,18 +360,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q7.** A company occasionally needs to run SQL queries against several terabytes of log files stored in S3. Queries run a few times a month. There is no team available to manage infrastructure. What should be used?
 
-- **A.** Load the data into Amazon Redshift
-- **B.** Amazon Athena
+- **A.** Amazon EMR with a persistent cluster
+- **B.** Load the data into Amazon Redshift
 - **C.** An RDS instance with the logs imported
-- **D.** Amazon EMR with a persistent cluster
+- **D.** Amazon Athena
 
 <details><summary>Answer</summary>
 
-**B.** Athena queries S3 directly with no infrastructure, and bills per terabyte scanned — ideal for infrequent queries.
+**D.** Athena queries S3 directly with no infrastructure, and bills per terabyte scanned — ideal for infrequent queries.
 
-- **A** — a Redshift cluster runs (and bills) continuously, which is poor value for a few queries a month, plus loading terabytes is an ETL project.
+- **A** — a persistent EMR cluster carries both cost and management overhead, contradicting the stated constraint.
+- **B** — a Redshift cluster runs (and bills) continuously, which is poor value for a few queries a month, plus loading terabytes is an ETL project.
 - **C** — RDS is transactional, not suited to scanning terabytes of logs, and would require importing everything first.
-- **D** — a persistent EMR cluster carries both cost and management overhead, contradicting the stated constraint.
 
 **Pattern:** "occasionally," "in S3," "no infrastructure to manage" is the Athena triad. Change it to "continuous complex BI" and the answer becomes Redshift.
 </details>
@@ -377,18 +380,18 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 
 **Q8.** A DynamoDB table experiences throttling. CloudWatch shows that consumed capacity is well below provisioned capacity overall, but one partition is receiving most of the traffic. What is the cause?
 
-- **A.** Provisioned capacity is set too low
+- **A.** The table needs a Local Secondary Index
 - **B.** The partition key has low cardinality, creating a hot partition
-- **C.** Eventually consistent reads are enabled
-- **D.** The table needs a Local Secondary Index
+- **C.** Provisioned capacity is set too low
+- **D.** Eventually consistent reads are enabled
 
 <details><summary>Answer</summary>
 
 **B.** DynamoDB distributes capacity across partitions. A low-cardinality partition key concentrates traffic on a few partitions, which throttle while the table as a whole looks under-utilized.
 
-- **A** — total consumed capacity is below provisioned, so the aggregate limit isn't the constraint. Raising it wastes money without fixing the skew.
-- **C** — eventually consistent reads consume *less* capacity than strongly consistent ones. They'd reduce throttling, not cause it.
-- **D** — an index adds an access pattern; it doesn't redistribute traffic across the base table's partitions.
+- **A** — an index adds an access pattern; it doesn't redistribute traffic across the base table's partitions.
+- **C** — total consumed capacity is below provisioned, so the aggregate limit isn't the constraint. Raising it wastes money without fixing the skew.
+- **D** — eventually consistent reads consume *less* capacity than strongly consistent ones. They'd reduce throttling, not cause it.
 
 **Pattern:** "throttling despite low overall utilization" is always partition key design. The fix is a higher-cardinality key or write sharding.
 </details>
@@ -408,6 +411,7 @@ Eventually consistent by default (cheaper, faster). Strongly consistent reads co
 - [ ] What makes MemoryDB different from ElastiCache?
 - [ ] Lazy loading vs. write-through — the tradeoff
 - [ ] Athena vs. Redshift — the two deciding factors
+- [ ] What do RDS Performance Insights/Database Insights show, and what is the current AWS Quick/Quick Sight terminology?
 - [ ] What causes DynamoDB throttling at low overall utilization?
 - [ ] How do you encrypt an existing unencrypted RDS instance?
 
